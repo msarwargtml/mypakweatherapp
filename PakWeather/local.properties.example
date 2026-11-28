@@ -1,0 +1,5 @@
+# Copy to local.properties (never commit it). Optional.
+# sdk.dir=/path/to/Android/Sdk   (Android Studio fills this automatically)
+# Optional OpenWeatherMap key: enables Temperature / Wind / Clouds / Precipitation map layers.
+# Free key: https://openweathermap.org/api  (Weather Maps 1.0 tiles are included in the free plan)
+OWM_API_KEY=

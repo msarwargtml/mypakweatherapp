@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Pak Weather</string>
+    <string name="widget_desc">Current weather and rain chance for your selected place</string>
+</resources>

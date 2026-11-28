@@ -1,0 +1,8 @@
+-keep class com.gadoon.pakweather.data.** { *; }
+-keepattributes Signature, *Annotation*
+-keep class com.google.gson.** { *; }
+-dontwarn org.osmdroid.**
+-dontwarn javax.annotation.**
+-dontwarn kotlin.Unit
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
