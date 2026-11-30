@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloth Shop Accounts</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1d1b;--mut:#6b6a63;--bd:#e2dfd6;--ac:#1f6f5c;--red:#b3392f;--grn:#1f7a45;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#222220;--tx:#f0eee8;--mut:#a09e95;--bd:#34332f;--ac:#4fb59c;--red:#ef7d72;--grn:#6fcf95;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:70px}
+header{padding:14px 16px;font-weight:700;font-size:18px}
+main{padding:0 12px 20px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;padding:5px 0}
+.big{font-size:20px;font-weight:700}
+input,select{width:100%;padding:10px;margin:4px 0;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600}
+button.s{background:none;color:var(--ac);border:1px solid var(--ac);padding:6px 10px;font-size:14px}
+button.d{background:none;color:var(--red);padding:4px 8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:14px 4px;font-size:14px}
+nav button.on{color:var(--ac);border-top:3px solid var(--ac)}
+.mut{color:var(--mut);font-size:14px}.pos{color:var(--grn)}.neg{color:var(--red)}
+.it{border-top:1px solid var(--bd);padding:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--bd)}
+</style></head><body>
+<header>🧵 Cloth Shop Accounts</header>
+<main id="m"></main>
+<nav><button data-t="day">Daily Book</button><button data-t="cust">Customers</button><button data-t="supp">Suppliers</button><button data-t="more">Backup</button></nav>
+<script>
+const K='clothshop_v1';
+let S={opening:0,entries:[],cust:[],supp:[]};
+try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
+let tab='day',date=new Date().toISOString().slice(0,10),sh={cust:'due',supp:'due'};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+const sign={sale:1,purchase:-1,home:-1,shop:-1};
+const lab={sale:'Sales',purchase:'Purchases',home:'Home expenses',shop:'Shop expenses'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const net=e=>sign[e.type]*e.amt;
+function opening(d){return S.opening+S.entries.filter(e=>e.date<d).reduce((a,e)=>a+net(e),0)}
+function addE(type,amt,note,d){S.entries.push({id:uid(),date:d,type,amt,note})}
+function day(){
+ const es=S.entries.filter(e=>e.date===date),op=opening(date);
+ const t=k=>es.filter(e=>e.type===k).reduce((a,e)=>a+e.amt,0);
+ const cl=op+es.reduce((a,e)=>a+net(e),0);
+ return `<div class="card"><input type="date" id="dt" value="${date}">
+ <div class="row"><span>Opening</span><b>${fm(op)}</b></div>
+ <div class="row pos"><span>+ Sales</span><span><b>${fm(t('sale'))}</b> <button class="s" onclick="quick('sale')">＋ Add</button></span></div>
+ <div class="row neg"><span>− Purchases</span><span><b>${fm(t('purchase'))}</b> <button class="s" onclick="quick('purchase')">＋ Add</button></span></div>
+ <div class="row neg"><span>− Home expenses</span><span><b>${fm(t('home'))}</b> <button class="s" onclick="quick('home')">＋ Add</button></span></div>
+ <div class="row neg"><span>− Shop expenses</span><span><b>${fm(t('shop'))}</b> <button class="s" onclick="quick('shop')">＋ Add</button></span></div>
+ <div class="row big"><span>Closing balance</span><span>${fm(cl)}</span></div></div>
+ ${shareBar('day')}
+ <div class="card" id="ef"><b>Add entry</b>
+ <select id="et"><option value="sale">Sale (+)</option><option value="purchase">Purchase (−)</option><option value="home">Home expense (−)</option><option value="shop">Shop expense (−)</option></select>
+ <input id="ea" type="number" inputmode="decimal" placeholder="Amount"><input id="en" placeholder="Note (optional)">
+ <button onclick="addEntry()">Add</button></div>
+ <div class="card"><b>Today’s entries</b>${es.map(e=>`<div class="it"><div>${lab[e.type]}<div class="mut">${esc(e.note)}</div></div><div><b class="${sign[e.type]>0?'pos':'neg'}">${fm(e.amt)}</b><button class="d" onclick="delE('${e.id}')">✕</button></div></div>`).join('')||'<div class="mut">No entries</div>'}</div>
+ ${S.entries.length?'':`<div class="card"><b>First time?</b> Set your starting cash balance:<input id="op" type="number" value="${S.opening}"><button onclick="S.opening=+$('#op').value||0;save();render()">Save opening</button></div>`}`;
+}
+function addEntry(){const a=+$('#ea').value;if(!a||a<=0)return;addE($('#et').value,a,$('#en').value,date);save();render()}
+function delE(id){if(confirm('Delete entry?')){S.entries=S.entries.filter(e=>e.id!==id);save();render()}}
+function ledger(k){
+ const isC=k==='cust',L=S[k],f=sh[k];
+ const list=L.filter(x=>f==='all'||(f==='due'?!x.paid:x.paid));
+ const due=L.filter(x=>!x.paid).reduce((a,x)=>a+x.amt,0);
+ return `<div class="card"><div class="row big"><span>${isC?'Customers owe you':'You owe suppliers'}</span><span class="${isC?'pos':'neg'}">${fm(due)}</span></div></div>
+ ${shareBar(k)}<div class="card"><b>${isC?'New credit sale':'New loan purchase'}</b>
+ <input id="n" placeholder="${isC?'Customer name':'Supplier name'}"><input id="d" placeholder="Cloth detail">
+ <div class="g2"><input id="q" type="number" inputmode="decimal" placeholder="Qty (meters/pcs)"><input id="a" type="number" inputmode="decimal" placeholder="Amount"></div>
+ <label class="mut">Will pay on / due date</label><input id="du" type="date">
+ <button onclick="addL('${k}')">Save</button></div>
+ <div class="g2" style="margin-bottom:12px">${['due','paid','all'].map(x=>`<button class="s" style="${f===x?'background:var(--ac);color:#fff':''}" onclick="sh.${k}='${x}';render()">${x==='due'?'Pending':x==='paid'?'Paid':'All'}</button>`).join('')}</div>
+ ${list.map(x=>{const late=!x.paid&&x.due&&x.due<new Date().toISOString().slice(0,10);return `<div class="card"><div class="row"><b>${esc(x.name)}</b><b>${fm(x.amt)}</b></div>
+ <div class="mut">${esc(x.detail)}${x.qty?' · Qty '+esc(x.qty):''}</div>
+ <div class="mut">Given: ${x.date}${x.due?' · Due: '+x.due:''} ${late?'<span class="neg">(overdue)</span>':''}</div>
+ <div class="row" style="align-items:center">${x.paid?`<span class="tag pos">Paid ${x.paidDate}</span>`:`<button onclick="pay('${k}','${x.id}')">Mark paid</button>`}<button class="d" onclick="delL('${k}','${x.id}')">Delete</button></div></div>`}).join('')||'<div class="mut" style="text-align:center">Nothing here</div>'}`;
+}
+function addL(k){const n=$('#n').value.trim(),a=+$('#a').value;if(!n||!a)return alert('Name and amount needed');
+ S[k].unshift({id:uid(),date:new Date().toISOString().slice(0,10),name:n,detail:$('#d').value,qty:$('#q').value,amt:a,due:$('#du').value,paid:false});save();render()}
+function pay(k,id){const x=S[k].find(i=>i.id===id),t=new Date().toISOString().slice(0,10);
+ if(!confirm(`Mark ${fm(x.amt)} as paid today and add it to the Daily Book?`))return;
+ x.paid=true;x.paidDate=t;
+ addE(k==='cust'?'sale':'purchase',x.amt,(k==='cust'?'Received from ':'Paid to ')+x.name,t);save();render()}
+function delL(k,id){if(confirm('Delete this record?')){S[k]=S[k].filter(i=>i.id!==id);save();render()}}
+function more(){return shareBar('all')+`<div class="card"><b>Backup & restore</b><p class="mut">Data is stored only on this phone. Download a backup regularly so you never lose it.</p>
+ <button onclick="bk()">Download backup</button>
+ <p><input type="file" id="f" accept=".json" onchange="rs(this)"></p></div>
+ <div class="card"><b>Install on phone</b><p class="mut">Open this page in Chrome → menu (⋮) → “Add to Home screen”.</p></div>`}
+function bk(){shareFile('shop-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify(S),false).catch(e=>{if(e&&e.name!=='AbortError')alert(e.message||e)})}
+function rs(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.entries)throw 0;if(confirm('Replace current data with backup?')){S=d;save();render()}}catch(e){alert('Invalid file')}};r.readAsText(i.files[0])}
+function quick(t){$('#et').value=t;$('#ef').scrollIntoView({behavior:'smooth'});$('#ea').focus()}
+function shareBar(k){return `<div class="card"><div class="mut" style="margin-bottom:6px">Share ${k==='day'?'this day’s report':k==='all'?'all entries':'list'}</div><div class="g3"><button class="s" onclick="doShare('${k}','text')">Text</button><button class="s" onclick="doShare('${k}','csv')">CSV</button><button class="s" onclick="doShare('${k}','pdf')">PDF</button></div></div>`}
+function rep(k){const T=new Date().toISOString().slice(0,10);
+ if(k==='day'){const es=S.entries.filter(e=>e.date===date),op=opening(date),cl=op+es.reduce((a,e)=>a+net(e),0),t=y=>es.filter(e=>e.type===y).reduce((a,e)=>a+e.amt,0);
+  return{name:'daily-'+date,title:'Daily account '+date,rows:[['Date','Type','Amount','Note'],[date,'Opening',op,''],...es.map(e=>[e.date,lab[e.type],net(e),e.note]),[date,'Closing',cl,'']],
+  lines:['DAILY ACCOUNT - '+date,'','Opening:        '+fm(op),'+ Sales:        '+fm(t('sale')),'- Purchases:    '+fm(t('purchase')),'- Home exp:      '+fm(t('home')),'- Shop exp:      '+fm(t('shop')),'Closing:        '+fm(cl),'','Entries:',...es.map(e=>`${lab[e.type]}: ${fm(e.amt)} ${e.note||''}`)]}}
+ if(k==='all'){const es=[...S.entries].sort((a,b)=>a.date<b.date?-1:1);return{name:'all-entries',title:'All entries',rows:[['Date','Type','Amount','Note'],...es.map(e=>[e.date,lab[e.type],net(e),e.note])],lines:['ALL ENTRIES - '+T,'',...es.map(e=>`${e.date} ${lab[e.type]} ${fm(net(e))} ${e.note||''}`)]}}
+ const L=S[k],due=L.filter(x=>!x.paid).reduce((a,x)=>a+x.amt,0),ti=k==='cust'?'CUSTOMER CREDIT':'SUPPLIER LOANS';
+ return{name:(k==='cust'?'customers-':'suppliers-')+T,title:ti,rows:[['Date','Name','Detail','Qty','Amount','Due date','Status','Paid date'],...L.map(x=>[x.date,x.name,x.detail,x.qty,x.amt,x.due,x.paid?'Paid':'Pending',x.paidDate||''])],
+  lines:[ti+' - '+T,'Pending total: '+fm(due),'',...L.flatMap(x=>[`${x.name} - ${fm(x.amt)} ${x.paid?'(PAID '+x.paidDate+')':'(PENDING)'}`,`   ${x.detail||''} qty ${x.qty||'-'} | given ${x.date} due ${x.due||'-'}`])]}}
+const csv=r=>r.map(c=>c.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+function mkpdf(lines){const E=s=>s.replace(/[^\x20-\x7e]/g,'?').replace(/[\\()]/g,'\\$&'),W=lines.flatMap(l=>l.match(/.{1,85}/g)||['']),P=[];for(let i=0;i<W.length;i+=50)P.push(W.slice(i,i+50));if(!P.length)P.push(['']);
+ const o=[];o[1]='<</Type/Catalog/Pages 2 0 R>>';o[2]=`<</Type/Pages/Kids[${P.map((_,i)=>(4+2*i)+' 0 R').join(' ')}]/Count ${P.length}>>`;o[3]='<</Type/Font/Subtype/Type1/BaseFont/Courier>>';
+ P.forEach((p,i)=>{const c='BT /F1 10 Tf 40 800 Td 14 TL '+p.map(l=>`(${E(l)}) Tj T*`).join('\n')+' ET';o[4+2*i]=`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${5+2*i} 0 R>>`;o[5+2*i]=`<</Length ${c.length}>>\nstream\n${c}\nendstream`});
+ let s='%PDF-1.4\n',f=[];for(let i=1;i<o.length;i++){f[i]=s.length;s+=`${i} 0 obj\n${o[i]}\nendobj\n`}
+ const x=s.length;return s+`xref\n0 ${o.length}\n0000000000 65535 f \n`+f.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${o.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`}
+async function shareFile(name,mime,data,pdf){const C=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
+ if(C){const P=Capacitor.Plugins,w=await P.Filesystem.writeFile(pdf?{path:name,data:btoa(data),directory:'CACHE'}:{path:name,data:data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:name,files:[w.uri]});return}
+ const file=new File([data],name,{type:mime});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+async function doShare(k,f){const r=rep(k),txt=r.lines.join('\n');
+ try{if(f==='text'){const C=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
+  if(C)await Capacitor.Plugins.Share.share({title:r.title,text:txt});else if(navigator.share)await navigator.share({title:r.title,text:txt});else{await navigator.clipboard.writeText(txt);alert('Copied to clipboard')}return}
+  if(f==='csv')return await shareFile(r.name+'.csv','text/csv','\ufeff'+csv(r.rows),false);
+  await shareFile(r.name+'.pdf','application/pdf',mkpdf(r.lines),true)}
+ catch(e){if(!e||e.name!=='AbortError')alert('Could not share: '+(e.message||e))}}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('#m').innerHTML=tab==='day'?day():tab==='more'?more():ledger(tab);
+ const d=$('#dt');if(d)d.onchange=()=>{date=d.value||date;render()};
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
+render();
+</script></body></html>
